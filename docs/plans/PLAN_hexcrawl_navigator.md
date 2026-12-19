@@ -1,0 +1,156 @@
+# Hexcrawl navigator: an Obsidian plugin
+
+## Context
+
+Your hexcrawls already live in the vault as one note per hex (`Haran megye/hexes/0304.md`), with `paths/`,
+`named-paths/`, `regions/`, `tables/` and `terrains/` next to them. Moving between hexes today means remembering ids
+and looking them up. The plugin shows each hex note's neighbours as a clickable **hex flower**, shows the whole map
+for the map note, and lists the hex's roll tables so the Dice Roller plugin can roll them. It should work on the
+Android tablet app.
+
+It's a new, navigation-only plugin in a **sibling repo**, `~/Work/ttrpg/obsidian-hexcrawl` (you set up GitLab). It
+doesn't share code with `hexcrawl-core`: Obsidian's `metadataCache` already parses the frontmatter, links, headings
+and tags, so the only code the plugin needs is the grid maths and the SVG.
+
+## Vault format: no changes to existing notes
+
+The current format is read as it is. The map note gets new frontmatter keys, all optional, with defaults that match
+Haran megye today:
+
+```yaml
+layout: classic        # classic | flower
+orientation: pointy    # pointy | flat
+columns: 12            # classic
+rows: 10               # classic
+radius: 3              # flower: rings around the centre hex
+```
+
+- **Each size key belongs to one layout.** `columns` and `rows` are read only for `classic`, and `radius` only for
+  `flower`. The other layout's keys are ignored, so switching `layout` back and forth doesn't mean deleting keys.
+
+- **The map is found from the note.** A note in `<map>/hexes/` is a hex, and `<map>/<map>.md` is its map. Subfolders
+  count, the same as in `hexcrawl-core`.
+- **Ids stay CCRR.** A flower of radius N is a (2N+1)×(2N+1) grid clipped to the hexes within N steps of the centre,
+  `pad(N+1)pad(N+1)`. The ids and the neighbour maths are the same as on a classic map.
+- **Pointy** works exactly like `hexcrawl-core/src/hex-grid.ts`: even rows sit half a hex to the right, and sides
+  1–6 are NE, E, SE, SW, W, NW. **Flat** shifts even columns half a hex down, and sides 1–6 are N, NE, SE, S, SW, NW.
+  A path's `2>5` means the side numbers of the map's own orientation (record this in the README).
+- **Terrain art (new, optional):** `icon: "🌲"` (text or emoji) or `image: "[[forest.png]]"` (a vault image, clipped
+  to the hex). A terrain without either shows only its colour. The ASCII tile is ignored.
+
+## Files
+
+```
+obsidian-hexcrawl/
+  manifest.json        id hexcrawl-navigator, isDesktopOnly: false
+  package.json         esbuild, typescript, obsidian, vitest; nothing at runtime
+  esbuild.config.mjs   from obsidian-sample-plugin
+  styles.css           only Obsidian CSS variables, so every theme works
+  src/main.ts          registers the view, the code block, the "Open hex flower" command and the ribbon icon
+  src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), centre(id) as x,y
+  test/grid.test.ts    the one test file: neighbours in both orientations, flower membership, distance
+  src/vault-map.ts     hex note → map folder → { settings, hexes } read from metadataCache
+  src/render-map.ts    draws an SVG of a set of ids (the flower: the centre plus its 6 neighbours; the map: all)
+  src/hex-view.ts      the sidebar ItemView: flower, hex info, tables
+  README.md            install, format, publishing
+  STYLE.md             conventions (done)
+  CLAUDE.md            short; points at STYLE.md and this plan
+```
+
+## Behaviour
+
+- **Reading:** `vault-map.ts` reads the frontmatter from `metadataCache.getFileCache(file)` and resolves links with
+  `getFirstLinkpathDest(link, sourcePath)`, so path links like `[[03-world/.../Goblins|Goblins]]` work for free.
+  POIs are `##` headings from `cache.headings`, and the `#poi/…` and `#obvious` tags in `cache.tags` between one
+  heading and the next. Rebuild on `metadataCache.on('changed')` for files in the map folder.
+- **One renderer, two places** (`render-map.ts`):
+  - **Sidebar view** (right leaf) follows `workspace.on('active-leaf-change')`. On a hex note it shows the flower,
+    the hex's region, named paths and POIs as links, then its tables. On the map note it shows the whole map. On any
+    other note it says "Not a hex note".
+  - **The `hexcrawl` code block** draws the flower in a hex note, or the whole map in the map note.
+- **Each hex draws** the terrain fill (its `colour`), the icon or image, the id, paths as lines from the centre to
+  each side in the path type's `colour` (side-by-side lanes copied from `hexcrawl-core/src/hex-paths.ts` `lane()`), a
+  dashed region border wherever the neighbouring hex has another region, and a dot if the hex has POIs (gold if one
+  is `#obvious`).
+- **Tapping:**
+  - A tap or click opens the hex note in the same leaf, so the sidebar follows.
+  - If the hex has no note yet, the tap creates `hexes/<id>.md` with empty frontmatter.
+  - Hexes off the map aren't drawn.
+- **Details without hover:** a long-press on Android (the `contextmenu` event) or a right-click on desktop opens an
+  Obsidian `Menu` listing the hex's region, named paths and POIs, and each item opens its note. Desktop also gets an
+  SVG `<title>` tooltip.
+- **Named paths:** a hex is on a named path when it lies between `from` and `to` along that path type. The tracing
+  is ported from `hexcrawl-core` `note-readers.ts`/`hex-map.ts`, generalised to both orientations.
+- **Tables:**
+  - Collect `tables` from the hex, its region and the map. Per `category`, the most specific one is kept (hex, then
+    region, then map), the same rule as the web tool.
+  - Each table is a collapsed `<details>` with the table note embedded through `MarkdownRenderer.render`, so Dice
+    Roller turns its `` `dice: 2d6` `` header into a roll button.
+  - If the table note has a block id after the table (`^table`), the header also gets
+    `` `dice: [[Table^table]]` ``: one tap rolls and shows the result row (Dice Roller's lookup tables). Check this in
+    step 1 before relying on it.
+  - Not ported: the encounter check (`encounters: 1 in d6`) and nested `[[Reaction]]` rolls. Dice Roller doesn't do
+    them, and the play tool covers them.
+- **Mobile:**
+  - No Node, Electron or `fs` imports; only the Obsidian API. No React, so the bundle stays small.
+  - Hexes in the sidebar flower are at least 64 px across.
+  - The full map scrolls inside its box; zoom is left out until a 12×10 map turns out to be hard to use on the
+    tablet.
+
+## Steps
+
+1. **Scaffold and spike** (~0.5 day): clone obsidian-sample-plugin into the sibling folder and strip it, then
+   symlink it into `night-below/.obsidian/plugins/hexcrawl-navigator`. Spike in a note: does Dice Roller roll
+   `` `dice: [[Weather^table]]` `` and does `MarkdownRenderer` output inside a plugin view get its buttons?
+2. **`grid.ts` and its test** (~0.5 day).
+3. **`vault-map.ts`** (~0.5 day): read Haran megye and log the result.
+4. **`render-map.ts`, the code block and the sidebar view** (~1 day).
+5. **Tables, the long-press menu and creating missing hexes** (~0.5 day).
+6. **Named-path tracing** (~0.5 day).
+7. **README** with the format, testing and publishing (below), then try it on the tablet.
+
+About **4 days**.
+
+## Installing for testing
+
+- **Desktop:**
+  - `yarn dev` (esbuild watch), with the repo symlinked as above.
+  - Turn on Settings → Community plugins → Hexcrawl Navigator.
+  - Optionally add pjeby's **Hot Reload** plugin to reload on every build; otherwise use "Reload app without saving".
+- **Android tablet:** the plugin is three files, `main.js`, `manifest.json` and `styles.css`, in
+  `<vault>/.obsidian/plugins/hexcrawl-navigator/`. Get them there through whatever syncs the vault:
+  - **Obsidian Sync** with "Installed community plugins" on.
+  - **Syncthing** or a folder-sync app, which copies `.obsidian/` too.
+  - A USB copy.
+
+  Then turn it on in the app's Community plugins settings. A symlink doesn't survive sync, so copy the built files,
+  for example with a `yarn deploy` script that copies `main.js`, `manifest.json` and `styles.css` into the vault.
+
+## Routes to publishing
+
+1. **Private (now):** copy the build into each vault, as above. This works with GitLab.
+2. **BRAT** (you have it installed): it installs and updates beta plugins from a repo's releases, desktop and mobile
+   alike. It reads **GitHub** releases, so it needs a public GitHub push mirror of the GitLab repo. Each release
+   needs `main.js`, `manifest.json` and `styles.css` as assets, tagged with the manifest's version.
+3. **Community plugin store:** submit a PR to `obsidianmd/obsidian-releases` that adds an entry to
+   `community-plugins.json`. This also needs a public GitHub repo with those releases, a README and a LICENSE, and
+   it has to pass Obsidian's review guidelines: no `innerHTML`, no default hotkeys, cleanup in `onunload`, and
+   `isDesktopOnly` set correctly. Review takes weeks. If you want it there, a GitLab CI job that creates the release
+   assets plus a GitHub mirror covers both 2 and 3.
+
+## Verification
+
+- `yarn test` passes `grid.test.ts`: for both orientations, the six neighbours of an odd-row hex and an even-row hex
+  (odd and even columns for flat), the opposite side round-trip, that a radius-3 flower holds 37 hexes, and that the
+  corner hexes fall outside it.
+- `yarn build` type-checks.
+- In night-below:
+  - Open `hexes/0207.md`. The sidebar flower shows 0207 with its six neighbours, Swamp-coloured, the River and Road
+    lines continuing into the neighbours, the Új Láp border dashed, and a gold POI dot (Denfast Farm).
+  - Tap a neighbour: its note opens and the flower re-centres.
+  - Long-press shows the region, named paths and POIs.
+  - Haranshire's Weather and encounter tables are listed and roll through Dice Roller.
+- Open `Haran megye.md` and see the whole 12×10 map. Add `orientation: flat`, and then `layout: flower` with
+  `radius: 3` on a copy of the map, and check that the map redraws live.
+- On the Android tablet, after syncing the three files: the sidebar drawer shows the flower, taps navigate, and a
+  long-press opens the menu.
