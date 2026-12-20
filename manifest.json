@@ -2,7 +2,7 @@
   "id": "hexcrawl-navigator",
   "name": "Hexcrawl Navigator",
   "version": "0.1.0",
-  "minAppVersion": "1.5.0",
+  "minAppVersion": "1.5.7",
   "description": "Navigate hexcrawl notes through a clickable hex flower and map.",
   "author": "Balázs Kővári",
   "isDesktopOnly": false

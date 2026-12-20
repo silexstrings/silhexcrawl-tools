@@ -22,7 +22,7 @@ layout: classic        # classic | flower
 orientation: pointy    # pointy | flat
 columns: 12            # classic
 rows: 10               # classic
-radius: 3              # flower: rings around the centre hex
+radius: 3              # flower: rings around the centre hex, 1 to 10
 ```
 
 - **Each size key belongs to one layout.** `columns` and `rows` are read only for `classic`, and `radius` only for
@@ -62,7 +62,9 @@ obsidian-hexcrawl/
 - **Reading:** `vault-map.ts` reads the frontmatter from `metadataCache.getFileCache(file)` and resolves links with
   `getFirstLinkpathDest(link, sourcePath)`, so path links like `[[03-world/.../Goblins|Goblins]]` work for free.
   POIs are `##` headings from `cache.headings`, and the `#poi/…` and `#obvious` tags in `cache.tags` between one
-  heading and the next. Rebuild on `metadataCache.on('changed')` for files in the map folder.
+  heading and the next. Rebuild on `metadataCache.on('changed')` for files in the map folder. The first read waits
+  for `workspace.onLayoutReady` and the metadataCache `resolved` event: on startup the restored leaves open before
+  the cache is indexed, and an early read gets the defaults, no terrains and false link warnings.
 - **One renderer, two places** (`render-map.ts`):
   - **Sidebar view** (right leaf) follows `workspace.on('active-leaf-change')`. On a hex note it shows the flower,
     the hex's region, named paths and POIs as links, then its tables. On the map note it shows the whole map. On any
