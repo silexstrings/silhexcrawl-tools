@@ -1,11 +1,20 @@
-import { getLinkpath, TFile, Vault, type App } from 'obsidian'
-import type { MapShape, Side } from './grid'
+import { getLinkpath, TFile, Vault, type App, type Component } from 'obsidian'
+import { onMap, type MapShape, type Side } from './grid'
 
-export type Terrain = { name: string; colour?: string; icon?: string; image?: TFile }
+export type Art = { icon?: string; image?: TFile }
+export type Terrain = { name: string; colour?: string; art: Art }
 export type PathType = { name: string; colour: string; directed: boolean }
 export type HexPath = { type: PathType; from: Side | 0; to: Side | 0 }
 export type Poi = { name: string; type: string; obvious: boolean }
-export type Hex = { id: string; file: TFile; terrain?: Terrain; region?: TFile; paths: HexPath[]; pois: Poi[] }
+export type Hex = {
+  id: string
+  file: TFile
+  terrain?: Terrain
+  art: Art
+  region?: TFile
+  paths: HexPath[]
+  pois: Poi[]
+}
 export type HexMap = { folder: string; file: TFile; shape: MapShape; hexes: Map<string, Hex>; warnings: string[] }
 
 const DEFAULT_PATH_COLOUR = '#6b7280'
@@ -34,9 +43,37 @@ export function readMap(app: App, folder: string): HexMap | undefined {
     if (!HEX_ID.test(hexFile.basename))
       reader.warn(`${hexFile.path}: a note in hexes/ needs a CCRR name like 0304; skipped`)
     else if (kept) reader.warn(`${hexFile.path}: ${kept.file.path} has the same id; keeping that one`)
+    else if (!onMap(shape, hexFile.basename))
+      reader.warn(`${hexFile.path}: ${hexFile.basename} is off the map; skipped`)
     else hexes.set(hexFile.basename, reader.hex(hexFile))
   })
   return { folder, file, shape, hexes, warnings: reader.warnings }
+}
+
+export function watchMap(component: Component & { path: string | undefined }, app: App, render: () => void) {
+  const inMap = (path: string) => {
+    const folder = component.path && mapFolder(component.path)
+    return !!folder && path.startsWith(`${folder}/`)
+  }
+  const { metadataCache, vault } = app
+  component.registerEvent(metadataCache.on('changed', (file) => inMap(file.path) && render()))
+  component.registerEvent(metadataCache.on('deleted', (file) => inMap(file.path) && render()))
+  component.registerEvent(
+    vault.on('rename', (file, oldPath) => {
+      const { path } = component
+      if (path === oldPath || path?.startsWith(`${oldPath}/`)) component.path = file.path + path.slice(oldPath.length)
+      if (inMap(file.path) || inMap(oldPath)) render()
+    })
+  )
+  // Restored leaves render before the cache is indexed.
+  let indexed = false
+  component.registerEvent(
+    metadataCache.on('resolved', () => {
+      if (indexed) return
+      indexed = true
+      render()
+    })
+  )
 }
 
 class MapReader {
@@ -70,10 +107,14 @@ class MapReader {
     const data = this.frontmatter(file)
     const terrain = data.terrain === undefined ? undefined : this.link(file, data.terrain, 'terrains')
     const region = data.region === undefined ? undefined : this.link(file, data.region, 'regions')
+    const ownArt = this.art(file, data)
+    const terrainNote = terrain && this.terrain(terrain)
     return {
       id: file.basename,
       file,
-      ...(terrain ? { terrain: this.terrain(terrain) } : {}),
+      ...(terrainNote ? { terrain: terrainNote } : {}),
+      // Both, so a terrain icon isn't drawn over the hex's image.
+      art: ownArt.icon || ownArt.image ? ownArt : (terrainNote?.art ?? {}),
       ...(region ? { region } : {}),
       paths: [data.paths ?? []].flat().flatMap((value: unknown) => this.hexPath(file, value) ?? []),
       pois: this.pois(file),
@@ -84,16 +125,18 @@ class MapReader {
     const cached = this.terrains.get(file.path)
     if (cached) return cached
     const data = this.frontmatter(file)
-    const image = data.image === undefined ? undefined : this.link(file, data.image)
     const colour = this.colour(file, data)
-    const terrain: Terrain = {
-      name: file.basename,
-      ...(colour ? { colour } : {}),
+    const terrain: Terrain = { name: file.basename, ...(colour ? { colour } : {}), art: this.art(file, data) }
+    this.terrains.set(file.path, terrain)
+    return terrain
+  }
+
+  private art(file: TFile, data: Record<string, unknown>): Art {
+    const image = data.image === undefined ? undefined : this.link(file, data.image)
+    return {
       ...(typeof data.icon === 'string' ? { icon: data.icon } : {}),
       ...(image ? { image } : {}),
     }
-    this.terrains.set(file.path, terrain)
-    return terrain
   }
 
   private hexPath(file: TFile, value: unknown): HexPath | undefined {

@@ -37,6 +37,8 @@ radius: 3              # flower: rings around the centre hex, 1 to 10
   A path's `2>5` means the side numbers of the map's own orientation (record this in the README).
 - **Terrain art (new, optional):** `icon: "🌲"` (text or emoji) or `image: "[[forest.png]]"` (a vault image, clipped
   to the hex). A terrain without either shows only its colour. The ASCII tile is ignored.
+- **Hex art (new, optional):** the same `icon` or `image` in a hex note replaces its terrain's icon and image (both,
+  so a terrain icon isn't drawn over the hex's picture). The terrain colour stays.
 
 ## Files
 
@@ -47,11 +49,12 @@ obsidian-hexcrawl/
   esbuild.config.mjs   from obsidian-sample-plugin
   styles.css           only Obsidian CSS variables, so every theme works
   src/main.ts          registers the view, the code block, the "Open hex flower" command and the ribbon icon
-  src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), centre(id) as x,y
+  src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), mapIds, sideAngle, centre(id) as x,y
   test/grid.test.ts    the one test file: neighbours in both orientations, flower membership, distance
   src/vault-map.ts     hex note → map folder → { settings, hexes } read from metadataCache
   src/render-map.ts    draws an SVG of a set of ids (the flower: the centre plus its 6 neighbours; the map: all)
   src/hex-view.ts      the sidebar ItemView: flower, hex info, tables
+  src/code-block.ts    the `hexcrawl` code block, redrawn when a note of its map changes
   README.md            install, format, publishing
   STYLE.md             conventions (done)
   CLAUDE.md            short; points at STYLE.md and this plan
@@ -62,13 +65,13 @@ obsidian-hexcrawl/
 - **Reading:** `vault-map.ts` reads the frontmatter from `metadataCache.getFileCache(file)` and resolves links with
   `getFirstLinkpathDest(link, sourcePath)`, so path links like `[[03-world/.../Goblins|Goblins]]` work for free.
   POIs are `##` headings from `cache.headings`, and the `#poi/…` and `#obvious` tags in `cache.tags` between one
-  heading and the next. Rebuild on `metadataCache.on('changed')` for files in the map folder. The first read waits
-  for `workspace.onLayoutReady` and the metadataCache `resolved` event: on startup the restored leaves open before
-  the cache is indexed, and an early read gets the defaults, no terrains and false link warnings.
+  heading and the next. Rebuild on `metadataCache.on('changed')` for files in the map folder. On startup
+  the restored leaves open before the cache is indexed, so they draw at once and draw again on the first metadataCache
+  `resolved` event.
 - **One renderer, two places** (`render-map.ts`):
-  - **Sidebar view** (right leaf) follows `workspace.on('active-leaf-change')`. On a hex note it shows the flower,
-    the hex's region, named paths and POIs as links, then its tables. On the map note it shows the whole map. On any
-    other note it says "Not a hex note".
+  - **Sidebar view** (right leaf) follows `workspace.on('file-open')` (`active-leaf-change` misses a new file in the
+    same leaf). On a hex note it shows the flower, the hex's region, named paths and POIs as links, then its tables.
+    On the map note it shows the whole map. On any other note it says "Not a hex note".
   - **The `hexcrawl` code block** draws the flower in a hex note, or the whole map in the map note.
 - **Each hex draws** the terrain fill (its `colour`), the icon or image, the id, paths as lines from the centre to
   each side in the path type's `colour` (side-by-side lanes copied from `hexcrawl-core/src/hex-paths.ts` `lane()`), a

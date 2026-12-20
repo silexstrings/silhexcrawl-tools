@@ -1,5 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { SIDES, distance, neighbour, onMap, opposite, pad, type MapShape, type Orientation } from '../src/grid'
+import {
+  SIDES,
+  centre,
+  distance,
+  mapIds,
+  neighbour,
+  onMap,
+  opposite,
+  pad,
+  sideAngle,
+  type MapShape,
+  type Orientation,
+} from '../src/grid'
 
 const ORIENTATIONS: Orientation[] = ['pointy', 'flat']
 const sixNeighbours = (id: string, orientation: Orientation) => SIDES.map((side) => neighbour(id, side, orientation))
@@ -58,5 +70,24 @@ describe('onMap', () => {
     const classic: MapShape = { layout: 'classic', orientation: 'pointy', columns: 12, rows: 10 }
     expect(['0101', '1210'].every((id) => onMap(classic, id))).toBe(true)
     expect(['0001', '1301', '0111', '0100'].some((id) => onMap(classic, id))).toBe(false)
+  })
+})
+
+describe('mapIds', () => {
+  it('lists every hex of a classic map and of a flower', () => {
+    expect(mapIds({ layout: 'classic', orientation: 'pointy', columns: 12, rows: 10 })).toHaveLength(120)
+    expect(mapIds({ layout: 'flower', orientation: 'flat', radius: 3 })).toHaveLength(37)
+  })
+})
+
+describe('centre', () => {
+  it.each(ORIENTATIONS)('puts each neighbour one hex across, through its side (%s)', (orientation) => {
+    for (const id of ['0303', '0304', '0403', '0404'])
+      for (const side of SIDES) {
+        const [x, y] = centre(id, orientation)
+        const [nx, ny] = centre(neighbour(id, side, orientation), orientation)
+        expect(Math.hypot(nx - x, ny - y)).toBeCloseTo(Math.sqrt(3))
+        expect(Math.cos(Math.atan2(ny - y, nx - x) - sideAngle(side, orientation))).toBeCloseTo(1)
+      }
   })
 })

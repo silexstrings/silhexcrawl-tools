@@ -1,0 +1,83 @@
+.hexcrawl-map {
+  overflow: auto;
+}
+
+.hexcrawl-map svg {
+  display: block;
+  margin: 0 auto;
+}
+
+.hexcrawl-hex {
+  fill: transparent;
+  cursor: pointer;
+  outline: none;
+}
+
+.hexcrawl-hex:focus-visible {
+  stroke: var(--interactive-accent);
+  stroke-width: 3;
+}
+
+.hexcrawl-hex-shape {
+  fill: var(--background-secondary);
+  stroke: var(--background-modifier-border);
+}
+
+.hexcrawl-terrain {
+  fill-opacity: 0.8;
+}
+
+.hexcrawl-id {
+  fill: var(--text-muted);
+  font-size: 11px;
+  text-anchor: middle;
+}
+
+.hexcrawl-icon {
+  font-size: 28px;
+  text-anchor: middle;
+  dominant-baseline: central;
+}
+
+.hexcrawl-features polyline {
+  fill: none;
+  stroke-width: 4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.hexcrawl-features .hexcrawl-directed {
+  stroke-width: 6;
+}
+
+.hexcrawl-poi {
+  fill: var(--text-normal);
+}
+
+.hexcrawl-poi-obvious {
+  fill: var(--color-yellow);
+}
+
+.hexcrawl-region-border {
+  fill: none;
+  stroke: var(--text-normal);
+  stroke-width: 3;
+  stroke-dasharray: 6 4;
+  stroke-linecap: round;
+}
+
+.hexcrawl-current {
+  fill: none;
+  stroke: var(--interactive-accent);
+  stroke-width: 4;
+}
+
+.hexcrawl-empty,
+.hexcrawl-muted {
+  color: var(--text-muted);
+}
+
+.hexcrawl-warnings {
+  color: var(--text-warning);
+  font-size: var(--font-ui-small);
+}

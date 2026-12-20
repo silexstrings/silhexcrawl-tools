@@ -54,3 +54,21 @@ export function onMap(map: MapShape, id: string): boolean {
   }
   return column(id) >= 1 && column(id) <= map.columns && row(id) >= 1 && row(id) <= map.rows
 }
+
+export function mapIds(map: MapShape): string[] {
+  const [columns, rows] = map.layout === 'flower' ? [2 * map.radius + 1, 2 * map.radius + 1] : [map.columns, map.rows]
+  const ids = Array.from({ length: rows }, (_, r) => Array.from({ length: columns }, (_, c) => pad(c + 1) + pad(r + 1)))
+  return ids.flat().filter((id) => onMap(map, id))
+}
+
+// Radians, y down.
+export const sideAngle = (side: Side, orientation: Orientation) =>
+  (((side - 1) * 60 - (orientation === 'pointy' ? 60 : 90)) * Math.PI) / 180
+
+// In corner radii; 0101 touches the top and left edges.
+export function centre(id: string, orientation: Orientation): [x: number, y: number] {
+  const [col, r] = [column(id), row(id)]
+  const across = Math.sqrt(3)
+  if (orientation === 'pointy') return [across * (col - 0.5) + (r % 2 ? 0 : across / 2), 1 + 1.5 * (r - 1)]
+  return [1 + 1.5 * (col - 1), across * (r - 0.5) + (col % 2 ? 0 : across / 2)]
+}
