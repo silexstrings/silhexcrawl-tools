@@ -1,0 +1,56 @@
+export type Side = 1 | 2 | 3 | 4 | 5 | 6
+export type Orientation = 'pointy' | 'flat'
+export type MapShape = { orientation: Orientation } & (
+  { layout: 'classic'; columns: number; rows: number } | { layout: 'flower'; radius: number }
+)
+
+export const SIDES: Side[] = [1, 2, 3, 4, 5, 6]
+
+type Step = [dCol: number, dRow: number]
+
+// Pointy: even rows sit half a hex to the right; sides NE, E, SE, SW, W, NW (as hexcrawl-core's hex-grid.ts).
+// Flat: even columns sit half a hex down; sides N, NE, SE, S, SW, NW.
+const STEPS: Record<Orientation, Record<'odd' | 'even', Record<Side, Step>>> = {
+  pointy: {
+    odd: { 1: [0, -1], 2: [1, 0], 3: [0, 1], 4: [-1, 1], 5: [-1, 0], 6: [-1, -1] },
+    even: { 1: [1, -1], 2: [1, 0], 3: [1, 1], 4: [0, 1], 5: [-1, 0], 6: [0, -1] },
+  },
+  flat: {
+    odd: { 1: [0, -1], 2: [1, -1], 3: [1, 0], 4: [0, 1], 5: [-1, 0], 6: [-1, -1] },
+    even: { 1: [0, -1], 2: [1, 0], 3: [1, 1], 4: [0, 1], 5: [-1, 1], 6: [-1, 0] },
+  },
+}
+
+export const pad = (n: number) => String(n).padStart(2, '0')
+export const column = (id: string) => Number(id.slice(0, 2))
+export const row = (id: string) => Number(id.slice(2))
+
+export const opposite = (side: Side) => (((side + 2) % 6) + 1) as Side
+
+// May lie off the map.
+export function neighbour(id: string, side: Side, orientation: Orientation): string {
+  const shifted = orientation === 'pointy' ? row(id) : column(id)
+  const [dCol, dRow] = STEPS[orientation][shifted % 2 ? 'odd' : 'even'][side]
+  return pad(column(id) + dCol) + pad(row(id) + dRow)
+}
+
+// `- 1`: ids are 1-based and the odd row (pointy) or column (flat) is the unshifted one; 0-based formulas break here.
+function axial(id: string, orientation: Orientation): [number, number] {
+  const [col, r] = [column(id), row(id)]
+  return orientation === 'pointy' ? [col - Math.floor((r - 1) / 2), r] : [col, r - Math.floor((col - 1) / 2)]
+}
+
+export function distance(a: string, b: string, orientation: Orientation): number {
+  const [aq, ar] = axial(a, orientation)
+  const [bq, br] = axial(b, orientation)
+  const [dq, dr] = [aq - bq, ar - br]
+  return (Math.abs(dq) + Math.abs(dr) + Math.abs(dq + dr)) / 2
+}
+
+export function onMap(map: MapShape, id: string): boolean {
+  if (map.layout === 'flower') {
+    const centre = pad(map.radius + 1) + pad(map.radius + 1)
+    return distance(centre, id, map.orientation) <= map.radius
+  }
+  return column(id) >= 1 && column(id) <= map.columns && row(id) >= 1 && row(id) <= map.rows
+}

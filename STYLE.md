@@ -116,15 +116,15 @@ values at its edge.
 
 ## Naming
 
-| Surface          | Convention                | Example                         |
-| ---------------- | ------------------------- | ------------------------------- |
-| **Files**        | **kebab-case**            | `vault-map.ts`, `render-map.ts` |
-| Classes          | PascalCase                | `HexView`                       |
-| Functions + vars | camelCase                 | `neighbour`, `mapFolder`        |
-| Constants        | UPPER_SNAKE               | `VIEW_TYPE`, `SIDES`            |
-| CSS classes      | kebab-case, `hexcrawl-`   | `hexcrawl-flower`               |
+| Surface          | Convention                 | Example                         |
+| ---------------- | -------------------------- | ------------------------------- |
+| **Files**        | **kebab-case**             | `vault-map.ts`, `render-map.ts` |
+| Classes          | PascalCase                 | `HexView`                       |
+| Functions + vars | camelCase                  | `neighbour`, `mapFolder`        |
+| Constants        | UPPER_SNAKE                | `VIEW_TYPE`, `SIDES`            |
+| CSS classes      | kebab-case, `hexcrawl-`    | `hexcrawl-flower`               |
 | Frontmatter keys | lowercase, as in the vault | `layout`, `orientation`         |
-| Command ids      | kebab-case                | `open-hex-flower`               |
+| Command ids      | kebab-case                 | `open-hex-flower`               |
 
 British spelling in identifiers, as in the vault format: `neighbour`, `colour`.
 

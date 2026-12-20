@@ -1,0 +1,7 @@
+{
+  "plugins": ["typescript"],
+  "rules": {
+    "typescript/consistent-type-imports": "error",
+    "no-unused-vars": ["error", { "argsIgnorePattern": "^_", "varsIgnorePattern": "^_" }]
+  }
+}

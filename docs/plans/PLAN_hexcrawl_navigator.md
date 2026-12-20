@@ -87,8 +87,10 @@ obsidian-hexcrawl/
   - Each table is a collapsed `<details>` with the table note embedded through `MarkdownRenderer.render`, so Dice
     Roller turns its `` `dice: 2d6` `` header into a roll button.
   - If the table note has a block id after the table (`^table`), the header also gets
-    `` `dice: [[Table^table]]` ``: one tap rolls and shows the result row (Dice Roller's lookup tables). Check this in
-    step 1 before relying on it.
+    `` `dice: [[Table^table]]` ``: one tap rolls and shows the result row (Dice Roller's lookup tables). Checked in
+    step 1: it works in a plugin view.
+  - Render with the hex note's path as `sourcePath`: Dice Roller (11.3.2) skips markdown whose `sourcePath` isn't a
+    vault file, so an empty path leaves inline `` `dice:` `` codes unrolled.
   - Not ported: the encounter check (`encounters: 1 in d6`) and nested `[[Reaction]]` rolls. Dice Roller doesn't do
     them, and the play tool covers them.
 - **Mobile:**
