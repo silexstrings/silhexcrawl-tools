@@ -149,20 +149,25 @@ About **4 days**.
   - **Syncthing** or a folder-sync app, which copies `.obsidian/` too.
   - A USB copy.
 
-  Then turn it on in the app's Community plugins settings. A symlink doesn't survive sync, so copy the built files,
-  for example with a `yarn deploy` script that copies `main.js`, `manifest.json` and `styles.css` into the vault.
+  Then turn it on in the app's Community plugins settings. A symlink doesn't survive sync, so copy the built files:
+  `yarn deploy <vault>` builds and copies them into that vault, replacing a symlinked plugin folder with a real one.
+  For a whole test vault, deploy into a copy (`cp -r` keeps the symlink as a symlink) and move the copy.
 
 ## Routes to publishing
 
-1. **Private (now):** copy the build into each vault, as above. This works with GitLab.
-2. **BRAT** (you have it installed): it installs and updates beta plugins from a repo's releases, desktop and mobile
-   alike. It reads **GitHub** releases, so it needs a public GitHub push mirror of the GitLab repo. Each release
-   needs `main.js`, `manifest.json` and `styles.css` as assets, tagged with the manifest's version.
+1. **Private:** copy the build into each vault, as above.
+2. **BRAT (set up):** GitLab push-mirrors every branch and tag to the public GitHub repo
+   `silexstrings/silhexcrawl-tools`, and BRAT installs from its releases. To release:
+   1. Bump the version in `manifest.json` and `package.json`, and add it to `versions.json` with the lowest
+      Obsidian version it needs (`minAppVersion`).
+   2. Commit, then tag with the bare version and push: `git tag 0.1.1 && git push && git push --tags`. No `v`
+      prefix: BRAT and Obsidian match the tag against the manifest's `version`.
+   3. The mirror copies the tag to GitHub, where `.github/workflows/release.yml` checks it, builds, and publishes a
+      release with `main.js`, `manifest.json` and `styles.css` attached.
 3. **Community plugin store:** submit a PR to `obsidianmd/obsidian-releases` that adds an entry to
-   `community-plugins.json`. This also needs a public GitHub repo with those releases, a README and a LICENSE, and
-   it has to pass Obsidian's review guidelines: no `innerHTML`, no default hotkeys, cleanup in `onunload`, and
-   `isDesktopOnly` set correctly. Review takes weeks. If you want it there, a GitLab CI job that creates the release
-   assets plus a GitHub mirror covers both 2 and 3.
+   `community-plugins.json`. It needs the GitHub releases above, a README and a LICENSE (both there), and has to pass
+   Obsidian's review guidelines: no `innerHTML`, no default hotkeys, cleanup in `onunload`, and `isDesktopOnly` set
+   correctly. Review takes weeks.
 
 ## Verification
 

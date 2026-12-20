@@ -37,14 +37,14 @@ key in question is ignored; a hex off the map or a table without a `category` is
 ## Vault format
 
 ```
-Haran megye/
-  Haran megye.md      the map note: named after its folder
-  hexes/0207.md       one note per hex, named CCRR (column, row)
-  terrains/Swamp.md
-  regions/Új Láp.md
-  paths/River.md      path types
-  named-paths/Habzó folyó.md
-  tables/Weather.md
+<map>/
+  <map>.md        the map note, named after its folder
+  hexes/          one note per hex, named by its CCRR id (column, row), such as 0207.md
+  terrains/       terrain types: colour, icon or image
+  regions/        regions: drawn with a dashed border, can list roll tables
+  paths/          path types, such as a river or a road: colour and direction
+  named-paths/    named stretches of a path type, such as one particular river
+  tables/         roll tables
 ```
 
 Subfolders inside these folders are fine. Every link in frontmatter is quoted (`"[[Swamp]]"`), because YAML reads
@@ -89,7 +89,7 @@ Pointy maps shift even rows half a hex to the right; flat maps shift even column
 
 ```yaml
 terrain: '[[Swamp]]'
-region: '[[Új Láp]]'
+region: '[[Blackfen]]'
 paths:
   - '[[River]] 3>1' # from side 3 to side 1
   - '[[Road]] 4>0' # ends in the middle of the hex
@@ -116,7 +116,7 @@ colour: '#4a7c3a'
 icon: '🌲' # optional: text or emoji
 image: '[[forest.png]]' # optional: a vault image, clipped to the hex
 
-# regions/Új Láp.md
+# regions/Blackfen.md
 tables:
   - '[[Swamp encounters]]'
 
@@ -182,43 +182,3 @@ category: weather
 **With [BRAT](https://github.com/TfTHacker/obsidian42-brat)** (desktop and mobile): install BRAT from the community
 plugins, run **BRAT: Add a beta plugin for testing**, enter `silexstrings/silhexcrawl-tools`, and turn on
 **silHexCrawl Tools** under Settings → Community plugins. BRAT updates it when a new release comes out.
-
-**By hand:** the plugin is three files, `main.js`, `manifest.json` and `styles.css`, from a
-[release](https://github.com/silexstrings/silhexcrawl-tools/releases) or a local build. They go in
-`<vault>/.obsidian/plugins/silhexcrawl-tools/`. Then turn on **silHexCrawl Tools** under Settings → Community
-plugins.
-
-**Mobile:** copy the three built files there through whatever syncs the vault: Obsidian Sync with "Installed
-community plugins" on, Syncthing or another folder-sync app, or USB. A symlink doesn't survive sync.
-`yarn deploy <vault>` builds and copies the three files into that vault, replacing a symlinked plugin folder with
-a real one.
-
-## Development
-
-Node 22 (`nvm use`) and yarn 1.
-
-```sh
-yarn                # install
-yarn dev            # build main.js and rebuild on every change
-yarn build          # type-check and build for release
-yarn lint && yarn typecheck && yarn test   # before pushing
-```
-
-For desktop testing, symlink the repo to `<vault>/.obsidian/plugins/silhexcrawl-tools`. To reload on every build,
-add pjeby's [Hot Reload](https://github.com/pjeby/hot-reload) plugin. Otherwise use **Reload app without saving**.
-
-Conventions are in `STYLE.md`; the design is in `docs/plans/PLAN_silhexcrawl_tools.md`.
-
-## Releasing
-
-GitLab is the main repo; it push-mirrors every branch and tag to the public GitHub repo, where BRAT reads releases.
-
-1. Bump the version in `manifest.json` and `package.json`, and add it to `versions.json` with the lowest Obsidian
-   version it needs (`minAppVersion`).
-2. Commit, then tag with the bare version and push: `git tag 0.1.1 && git push && git push --tags`. No `v` prefix:
-   BRAT and Obsidian match the tag against the manifest's `version`.
-3. The mirror copies the tag to GitHub, where `.github/workflows/release.yml` builds and publishes a release with
-   `main.js`, `manifest.json` and `styles.css` attached.
-
-Later, the **community plugin store** needs a PR to `obsidianmd/obsidian-releases` that adds the plugin to
-`community-plugins.json`, and a pass through Obsidian's review guidelines. Review takes weeks.
