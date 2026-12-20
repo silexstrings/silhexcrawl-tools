@@ -1,6 +1,6 @@
 import { Component, ItemView, Keymap, MarkdownRenderer, type HoverPopover, type TFile } from 'obsidian'
 import { renderNote } from './render-map'
-import { watchMap, type Hex, type Table } from './vault-map'
+import { mapFolder, watchMap, type Hex, type HexMap, type Table } from './vault-map'
 
 export const VIEW_TYPE = 'hexcrawl-navigator'
 
@@ -38,10 +38,14 @@ export class HexView extends ItemView {
       if (link) this.app.workspace.trigger('hover-link', { event: evt, source: VIEW_TYPE, hoverParent: this, ...link })
     })
     this.show(this.app.workspace.getActiveFile())
+    if (this.path === undefined) this.render()
   }
 
   private show(file: TFile | null) {
-    this.path = file?.path
+    // Keep the last hex while browsing other notes.
+    const folder = file && mapFolder(file.path)
+    if (!folder || !this.app.vault.getFolderByPath(`${folder}/hexes`)) return
+    this.path = file.path
     this.render()
   }
 
@@ -54,10 +58,10 @@ export class HexView extends ItemView {
       el.createDiv({ cls: 'hexcrawl-empty', text: 'Not a hex note' })
       return
     }
-    const hex = renderNote(el, this.app, this.path)
-    if (!hex) return
-    this.renderInfo(el, hex)
-    this.renderTables(el, hex)
+    const shown = renderNote(el, this.app, this.path)
+    if (!shown) return
+    this.renderInfo(el, shown.hex, shown.map)
+    this.renderTables(el, shown.hex)
   }
 
   private renderTables(el: HTMLElement, hex: Hex) {
@@ -91,8 +95,9 @@ export class HexView extends ItemView {
     await MarkdownRenderer.render(this.app, lookup + body, el, path, component)
   }
 
-  private renderInfo(el: HTMLElement, hex: Hex) {
+  private renderInfo(el: HTMLElement, hex: Hex, map: HexMap) {
     const info = el.createDiv({ cls: 'hexcrawl-info' })
+    this.link(info.createDiv({ text: 'Map: ' }), map.file.basename, map.file.path)
     info.createEl('h4', { text: [hex.id, hex.terrain?.name].filter(Boolean).join(' · ') })
     if (hex.region) this.link(info.createDiv({ text: 'Region: ' }), hex.region.basename, hex.region.path)
     if (hex.namedPaths.length > 0) {

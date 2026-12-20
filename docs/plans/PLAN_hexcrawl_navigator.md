@@ -71,8 +71,9 @@ obsidian-hexcrawl/
   `resolved` event.
 - **One renderer, two places** (`render-map.ts`):
   - **Sidebar view** (right leaf) follows `workspace.on('file-open')` (`active-leaf-change` misses a new file in the
-    same leaf). On a hex note it shows the flower, the hex's region, named paths and POIs as links, then its tables.
-    On the map note it shows the whole map. On any other note it says "Not a hex note".
+    same leaf). On a hex note it shows the flower, a link to the map note, the hex's region, named paths and POIs as
+    links, then its tables. On the map note it shows the whole map. On a note outside any map it keeps what it showed;
+    with nothing shown yet it says "Not a hex note".
   - **The `hexcrawl` code block** draws the flower in a hex note, or the whole map in the map note.
 - **Each hex draws** the terrain fill (its `colour`), the icon or image, the id, paths as lines from the centre to
   each side in the path type's `colour` (side-by-side lanes copied from `hexcrawl-core/src/hex-paths.ts` `lane()`), a

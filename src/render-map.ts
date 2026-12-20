@@ -16,7 +16,7 @@ const cornerPoints = (orientation: Orientation) =>
     (angle) => `${RADIUS * Math.cos(angle)},${RADIUS * Math.sin(angle)}`
   )
 
-export function renderNote(parent: HTMLElement, app: App, path: string): Hex | undefined {
+export function renderNote(parent: HTMLElement, app: App, path: string): { hex: Hex; map: HexMap } | undefined {
   const folder = mapFolder(path)
   const map = folder === undefined ? undefined : readMap(app, folder)
   const hex = map && [...map.hexes.values()].find((h) => h.file.path === path)
@@ -30,7 +30,7 @@ export function renderNote(parent: HTMLElement, app: App, path: string): Hex | u
     : mapIds(map.shape)
   drawMap(parent.createDiv({ cls: 'hexcrawl-map' }), app, map, ids, hex?.id)
   renderWarnings(parent, map.warnings)
-  return hex
+  return hex && { hex, map }
 }
 
 function drawMap(parent: HTMLElement, app: App, map: HexMap, ids: string[], current: string | undefined) {
