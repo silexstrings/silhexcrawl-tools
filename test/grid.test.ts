@@ -9,8 +9,10 @@ import {
   opposite,
   pad,
   sideAngle,
+  tracePath,
   type MapShape,
   type Orientation,
+  type Segment,
 } from '../src/grid'
 
 const ORIENTATIONS: Orientation[] = ['pointy', 'flat']
@@ -89,5 +91,55 @@ describe('centre', () => {
         expect(Math.hypot(nx - x, ny - y)).toBeCloseTo(Math.sqrt(3))
         expect(Math.cos(Math.atan2(ny - y, nx - x) - sideAngle(side, orientation))).toBeCloseTo(1)
       }
+  })
+})
+
+describe('tracePath', () => {
+  const river = new Map<string, Segment[]>([
+    ['0101', [[0, 2]]],
+    [
+      '0201',
+      [
+        [5, 2],
+        [1, 4],
+      ],
+    ],
+    ['0301', [[5, 0]]],
+    ['0102', [[1, 0]]],
+  ])
+  const segments = (id: string) => river.get(id) ?? []
+
+  it('follows a path from hex to hex', () => {
+    expect(tracePath(segments, false, '0101', '0301', 'pointy')).toEqual(['0101', '0201', '0301'])
+  })
+
+  it('walks an undirected path backwards', () => {
+    expect(tracePath(segments, false, '0301', '0101', 'pointy')).toEqual(['0301', '0201', '0101'])
+  })
+
+  it('only walks a directed path forwards', () => {
+    expect(tracePath(segments, true, '0301', '0101', 'pointy')).toBeUndefined()
+  })
+
+  it("doesn't switch to a path that crosses the hex", () => {
+    expect(tracePath(segments, false, '0101', '0102', 'pointy')).toBeUndefined()
+  })
+
+  it('steps through odd and even rows (pointy)', () => {
+    const road = new Map<string, Segment[]>([
+      ['0101', [[0, 3]]],
+      ['0102', [[6, 3]]],
+      ['0203', [[6, 0]]],
+    ])
+    expect(tracePath((id) => road.get(id) ?? [], false, '0101', '0203', 'pointy')).toEqual(['0101', '0102', '0203'])
+  })
+
+  it('steps through odd and even columns (flat)', () => {
+    const road = new Map<string, Segment[]>([
+      ['0101', [[0, 3]]],
+      ['0201', [[6, 3]]],
+      ['0302', [[6, 0]]],
+    ])
+    expect(tracePath((id) => road.get(id) ?? [], false, '0101', '0302', 'flat')).toEqual(['0101', '0201', '0302'])
   })
 })

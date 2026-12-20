@@ -1,5 +1,5 @@
 import { getLinkpath, TFile, Vault, type App, type Component } from 'obsidian'
-import { onMap, type MapShape, type Side } from './grid'
+import { onMap, tracePath, type MapShape, type Segment, type Side } from './grid'
 
 export type Art = { icon?: string; image?: TFile }
 export type Terrain = { name: string; colour?: string; art: Art }
@@ -14,6 +14,7 @@ export type Hex = {
   art: Art
   region?: TFile
   paths: HexPath[]
+  namedPaths: TFile[]
   pois: Poi[]
   tables: Table[]
 }
@@ -50,6 +51,12 @@ export function readMap(app: App, folder: string): HexMap | undefined {
       reader.warn(`${hexFile.path}: ${hexFile.basename} is off the map; skipped`)
     else hexes.set(hexFile.basename, reader.hex(hexFile, mapTables))
   })
+  const namedPathsFolder = app.vault.getFolderByPath(`${folder}/named-paths`)
+  if (namedPathsFolder)
+    Vault.recurseChildren(namedPathsFolder, (pathFile) => {
+      if (!(pathFile instanceof TFile) || pathFile.extension !== 'md') return
+      for (const id of reader.namedPath(pathFile, hexes, shape)) hexes.get(id)?.namedPaths.push(pathFile)
+    })
   return { folder, file, shape, hexes, warnings: reader.warnings }
 }
 
@@ -133,9 +140,31 @@ class MapReader {
       art: ownArt.icon || ownArt.image ? ownArt : (terrainNote?.art ?? {}),
       ...(region ? { region } : {}),
       paths: [data.paths ?? []].flat().flatMap((value: unknown) => this.hexPath(file, value) ?? []),
+      namedPaths: [],
       pois: this.pois(file),
       tables: byCategory([...this.tables(file), ...(region ? this.tables(region) : []), ...mapTables]),
     }
+  }
+
+  namedPath(file: TFile, hexes: Map<string, Hex>, shape: MapShape): string[] {
+    const data = this.frontmatter(file)
+    const required = (key: string, folder: string, example: string) => {
+      if (data[key] == null) this.warn(`${file.path}: no ${key}; link a note in ${folder}/: ${key}: "[[${example}]]"`)
+      return data[key] == null ? undefined : this.link(file, data[key], folder)
+    }
+    const end = (key: 'from' | 'to') => {
+      const id = required(key, 'hexes', '0304')?.basename
+      return id && hexes.has(id) ? id : undefined // readMap warned about skipped hexes
+    }
+    const typeFile = required('type', 'paths', 'River')
+    const [from, to] = [end('from'), end('to')]
+    if (!typeFile || !from || !to) return []
+    const type = this.pathType(typeFile)
+    const segments = (id: string): Segment[] =>
+      (hexes.get(id)?.paths ?? []).filter((path) => path.type === type).map((path) => [path.from, path.to])
+    const route = tracePath(segments, type.directed, from, to, shape.orientation)
+    if (!route) this.warn(`${file.path}: no ${type.name} runs from ${from} to ${to}`)
+    return [...new Set(route)]
   }
 
   tables(file: TFile): Table[] {

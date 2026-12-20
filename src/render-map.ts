@@ -77,7 +77,13 @@ function drawTarget(g: SVGGElement, app: App, map: HexMap, id: string, points: s
   const hex = map.hexes.get(id)
   const attr = { points, role: 'button', tabindex: 0, 'aria-label': id }
   const target = g.createSvg('polygon', { cls: 'hexcrawl-hex', attr })
-  const tooltip = [hex?.region?.basename, ...(hex?.pois ?? []).map((poi) => poi.name)].filter(Boolean).join('\n')
+  const tooltip = [
+    hex?.region?.basename,
+    ...(hex?.namedPaths ?? []).map((path) => path.basename),
+    ...(hex?.pois ?? []).map((poi) => poi.name),
+  ]
+    .filter(Boolean)
+    .join('\n')
   if (tooltip) target.createSvg('title').textContent = tooltip
   const open = (evt: MouseEvent | KeyboardEvent) => void openHex(app, map, id, Keymap.isModEvent(evt))
   target.addEventListener('click', open)
@@ -108,6 +114,7 @@ function showDetails(evt: MouseEvent, app: App, hex: Hex) {
     )
   item(hex.id, hex.file.path)
   if (hex.region) item(`Region: ${hex.region.basename}`, hex.region.path)
+  for (const path of hex.namedPaths) item(path.basename, path.path)
   for (const poi of hex.pois) item(poi.name, `${hex.file.path}#${poi.name}`)
   menu.showAtMouseEvent(evt)
 }

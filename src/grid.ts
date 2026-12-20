@@ -72,3 +72,49 @@ export function centre(id: string, orientation: Orientation): [x: number, y: num
   if (orientation === 'pointy') return [across * (col - 0.5) + (r % 2 ? 0 : across / 2), 1 + 1.5 * (r - 1)]
   return [1 + 1.5 * (col - 1), across * (r - 0.5) + (col % 2 ? 0 : across / 2)]
 }
+
+// 0: the hex's middle.
+export type Segment = [from: Side | 0, to: Side | 0]
+type RouteStep = { id: string; enteredAt?: Side; previous?: RouteStep }
+
+const route = (step: RouteStep | undefined): string[] => (step ? [...route(step.previous), step.id] : [])
+
+// Paths only join in the middle: two paths crossing a hex side to side are separate.
+function onward(segments: Segment[], directed: boolean, enteredAt: Side | 0): Side[] {
+  const ends = segments.flatMap(([from, to]) => {
+    if (from === enteredAt) return [to]
+    return !directed && to === enteredAt ? [from] : []
+  })
+  const joined = enteredAt !== 0 && ends.includes(0) ? [...ends, ...onward(segments, directed, 0)] : ends
+  return joined.filter((side): side is Side => side !== 0)
+}
+
+// Port of hexcrawl-core's hex-paths.ts.
+// ponytail: shortest route only; add a `via` hex if a road loop needs the longer way round.
+export function tracePath(
+  segments: (id: string) => Segment[],
+  directed: boolean,
+  from: string,
+  to: string,
+  orientation: Orientation
+): string[] | undefined {
+  const seen = new Set<string>()
+  const queue: RouteStep[] = [{ id: from }]
+  for (const step of queue) {
+    if (step.id === to) return route(step)
+    const here = segments(step.id)
+    const sides = step.enteredAt
+      ? onward(here, directed, step.enteredAt)
+      : [0 as const, ...SIDES].flatMap((side) => onward(here, directed, side))
+    for (const side of sides) {
+      const id = neighbour(step.id, side, orientation)
+      const enteredAt = opposite(side)
+      const key = `${id}:${enteredAt}`
+      const continues = segments(id).some(([f, t]) => f === enteredAt || (!directed && t === enteredAt))
+      if (seen.has(key) || !continues) continue
+      seen.add(key)
+      queue.push({ id, enteredAt, previous: step })
+    }
+  }
+  return undefined
+}

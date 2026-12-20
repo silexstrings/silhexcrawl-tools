@@ -95,6 +95,13 @@ export class HexView extends ItemView {
     const info = el.createDiv({ cls: 'hexcrawl-info' })
     info.createEl('h4', { text: [hex.id, hex.terrain?.name].filter(Boolean).join(' · ') })
     if (hex.region) this.link(info.createDiv({ text: 'Region: ' }), hex.region.basename, hex.region.path)
+    if (hex.namedPaths.length > 0) {
+      const paths = info.createDiv({ text: 'On: ' })
+      hex.namedPaths.forEach((path, i) => {
+        if (i > 0) paths.appendText(', ')
+        this.link(paths, path.basename, path.path)
+      })
+    }
     if (hex.pois.length === 0) return
     const list = info.createEl('ul')
     for (const poi of hex.pois) {

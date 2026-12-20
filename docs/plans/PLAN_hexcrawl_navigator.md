@@ -49,8 +49,8 @@ obsidian-hexcrawl/
   esbuild.config.mjs   from obsidian-sample-plugin
   styles.css           only Obsidian CSS variables, so every theme works
   src/main.ts          registers the view, the code block, the "Open hex flower" and "Create hex map" commands, the ribbon icon
-  src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), mapIds, sideAngle, centre(id) as x,y
-  test/grid.test.ts    the one test file: neighbours in both orientations, flower membership, distance
+  src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), mapIds, sideAngle, centre(id) as x,y, tracePath
+  test/grid.test.ts    the one test file: neighbours in both orientations, flower membership, distance, path tracing
   src/vault-map.ts     hex note → map folder → { settings, hexes } read from metadataCache
   src/render-map.ts    draws an SVG of a set of ids (the flower: the centre plus its 6 neighbours; the map: all)
   src/hex-view.ts      the sidebar ItemView: flower, hex info, tables
@@ -91,7 +91,8 @@ obsidian-hexcrawl/
   Obsidian `Menu` listing the hex's region, named paths and POIs, and each item opens its note. Desktop also gets an
   SVG `<title>` tooltip.
 - **Named paths:** a hex is on a named path when it lies between `from` and `to` along that path type. The tracing
-  is ported from `hexcrawl-core` `note-readers.ts`/`hex-map.ts`, generalised to both orientations.
+  is ported from `hexcrawl-core` `note-readers.ts`/`hex-map.ts`, generalised to both orientations. A named-path
+  note in `named-paths/` has `type: "[[River]]"`, `from: "[[0304]]"` and `to: "[[0810]]"`.
 - **Tables:**
   - Collect `tables` from the hex, its region and the map, and list them all, grouped by `category`. Within a group
     the most specific comes first (hex, then region, then map), the order the web tool picks from. A table listed at
@@ -113,15 +114,15 @@ obsidian-hexcrawl/
 
 ## Steps
 
-1. **Scaffold and spike** (~0.5 day): clone obsidian-sample-plugin into the sibling folder and strip it, then
+1. [x] **Scaffold and spike** (~0.5 day): clone obsidian-sample-plugin into the sibling folder and strip it, then
    symlink it into `night-below/.obsidian/plugins/hexcrawl-navigator`. Spike in a note: does Dice Roller roll
    `` `dice: [[Weather^table]]` `` and does `MarkdownRenderer` output inside a plugin view get its buttons?
-2. **`grid.ts` and its test** (~0.5 day).
-3. **`vault-map.ts`** (~0.5 day): read Haran megye and log the result.
-4. **`render-map.ts`, the code block and the sidebar view** (~1 day).
-5. **Tables, the long-press menu and creating missing hexes** (~0.5 day).
-6. **Named-path tracing** (~0.5 day).
-7. **README** with the format, testing and publishing (below), then try it on the tablet.
+2. [x] **`grid.ts` and its test** (~0.5 day).
+3. [x] **`vault-map.ts`** (~0.5 day): read Haran megye and log the result.
+4. [x] **`render-map.ts`, the code block and the sidebar view** (~1 day).
+5. [x] **Tables, the long-press menu and creating missing hexes** (~0.5 day).
+6. [x] **Named-path tracing** (~0.5 day).
+7. [ ] **README** with the format, testing and publishing (below), then try it on the tablet.
 
 About **4 days**.
 
