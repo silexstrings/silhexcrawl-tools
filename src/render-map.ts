@@ -1,4 +1,4 @@
-import { Keymap, type App } from 'obsidian'
+import { Keymap, Menu, Notice, type App, type PaneType } from 'obsidian'
 import { centre, mapIds, neighbour, onMap, sideAngle, SIDES, type Orientation, type Side } from './grid'
 import { mapFolder, readMap, type Hex, type HexMap, type HexPath, type PathType } from './vault-map'
 
@@ -6,6 +6,7 @@ import { mapFolder, readMap, type Hex, type HexMap, type HexPath, type PathType 
 const RADIUS = 40
 const APOTHEM = (Math.sqrt(3) / 2) * RADIUS
 const LANE_WIDTH = 6
+const NEW_HEX = '---\nterrain:\nregion:\npaths:\ntables:\n---\n'
 
 // Unique per <svg>: the sidebar and a code block can be on screen together.
 let svgCount = 0
@@ -54,7 +55,7 @@ function drawMap(parent: HTMLElement, app: App, map: HexMap, ids: string[], curr
   for (const id of ids) drawFeatures(at(id), map, id)
   for (const id of ids) drawRegionBorders(at(id), map, id, drawn, corners)
   if (current) at(current).createSvg('polygon', { cls: 'hexcrawl-current', attr: { points } })
-  for (const id of ids) drawTarget(at(id), app, map.hexes.get(id), id, points)
+  for (const id of ids) drawTarget(at(id), app, map, id, points)
 }
 
 function drawHex(g: SVGGElement, app: App, hex: Hex | undefined, id: string, points: string, clipId: string) {
@@ -72,20 +73,43 @@ function drawHex(g: SVGGElement, app: App, hex: Hex | undefined, id: string, poi
   g.createSvg('text', { cls: 'hexcrawl-id', attr: { y: -0.55 * RADIUS } }).textContent = id
 }
 
-function drawTarget(g: SVGGElement, app: App, hex: Hex | undefined, id: string, points: string) {
+function drawTarget(g: SVGGElement, app: App, map: HexMap, id: string, points: string) {
+  const hex = map.hexes.get(id)
   const attr = { points, role: 'button', tabindex: 0, 'aria-label': id }
   const target = g.createSvg('polygon', { cls: 'hexcrawl-hex', attr })
   const tooltip = [hex?.region?.basename, ...(hex?.pois ?? []).map((poi) => poi.name)].filter(Boolean).join('\n')
   if (tooltip) target.createSvg('title').textContent = tooltip
-  const open = (evt: MouseEvent | KeyboardEvent) => {
-    if (hex) void app.workspace.getLeaf(Keymap.isModEvent(evt)).openFile(hex.file)
-  }
+  const open = (evt: MouseEvent | KeyboardEvent) => void openHex(app, map, id, Keymap.isModEvent(evt))
   target.addEventListener('click', open)
   target.addEventListener('keydown', (evt) => {
     if (evt.key !== 'Enter' && evt.key !== ' ') return
     evt.preventDefault()
     open(evt)
   })
+  if (hex) target.addEventListener('contextmenu', (evt) => showDetails(evt, app, hex)) // and long-press on Android
+}
+
+async function openHex(app: App, map: HexMap, id: string, newLeaf: PaneType | boolean) {
+  const path = `${map.folder}/hexes/${id}.md`
+  try {
+    const file = map.hexes.get(id)?.file ?? app.vault.getFileByPath(path) ?? (await app.vault.create(path, NEW_HEX))
+    await app.workspace.getLeaf(newLeaf).openFile(file)
+  } catch (error) {
+    new Notice(`Couldn't create ${path}: ${String(error)}`)
+  }
+}
+
+function showDetails(evt: MouseEvent, app: App, hex: Hex) {
+  evt.preventDefault()
+  const menu = new Menu()
+  const item = (title: string, linktext: string) =>
+    menu.addItem((menuItem) =>
+      menuItem.setTitle(title).onClick(() => void app.workspace.openLinkText(linktext, hex.file.path))
+    )
+  item(hex.id, hex.file.path)
+  if (hex.region) item(`Region: ${hex.region.basename}`, hex.region.path)
+  for (const poi of hex.pois) item(poi.name, `${hex.file.path}#${poi.name}`)
+  menu.showAtMouseEvent(evt)
 }
 
 function drawFeatures(g: SVGGElement, map: HexMap, id: string) {

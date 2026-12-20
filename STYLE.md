@@ -99,8 +99,8 @@ values at its edge.
   Then `onunload` has nothing to do by hand. Don't detach your view's leaves in `onunload`.
 - **Read through `metadataCache`.** Frontmatter, headings, tags and links come from `getFileCache`; links resolve with
   `getFirstLinkpathDest(link, sourcePath)`. Don't parse YAML or links yourself.
-- **Writing to the vault is rare and deliberate.** The only write is creating a missing hex note, and it never
-  overwrites. Any other write goes into the plan first.
+- **Writing to the vault is rare and deliberate.** The only writes are creating a missing hex note and the "Create
+  hex map" command's folders and map note, and they never overwrite. Any other write goes into the plan first.
 - **Render markdown with `MarkdownRenderer.render`**, passing a `Component` that is unloaded with the view, so other
   plugins' post-processors (Dice Roller) run and get cleaned up.
 - **Touch first.** Nothing is only on hover; a hover detail also opens on long-press (`contextmenu`). Tap targets are

@@ -6,6 +6,7 @@ export type Terrain = { name: string; colour?: string; art: Art }
 export type PathType = { name: string; colour: string; directed: boolean }
 export type HexPath = { type: PathType; from: Side | 0; to: Side | 0 }
 export type Poi = { name: string; type: string; obvious: boolean }
+export type Table = { category: string; file: TFile; block?: string }
 export type Hex = {
   id: string
   file: TFile
@@ -14,6 +15,7 @@ export type Hex = {
   region?: TFile
   paths: HexPath[]
   pois: Poi[]
+  tables: Table[]
 }
 export type HexMap = { folder: string; file: TFile; shape: MapShape; hexes: Map<string, Hex>; warnings: string[] }
 
@@ -36,6 +38,7 @@ export function readMap(app: App, folder: string): HexMap | undefined {
   if (!file || !hexesFolder) return undefined
   const reader = new MapReader(app, folder)
   const shape = reader.shape(file)
+  const mapTables = reader.tables(file)
   const hexes = new Map<string, Hex>()
   Vault.recurseChildren(hexesFolder, (hexFile) => {
     if (!(hexFile instanceof TFile) || hexFile.extension !== 'md') return
@@ -45,7 +48,7 @@ export function readMap(app: App, folder: string): HexMap | undefined {
     else if (kept) reader.warn(`${hexFile.path}: ${kept.file.path} has the same id; keeping that one`)
     else if (!onMap(shape, hexFile.basename))
       reader.warn(`${hexFile.path}: ${hexFile.basename} is off the map; skipped`)
-    else hexes.set(hexFile.basename, reader.hex(hexFile))
+    else hexes.set(hexFile.basename, reader.hex(hexFile, mapTables))
   })
   return { folder, file, shape, hexes, warnings: reader.warnings }
 }
@@ -76,10 +79,22 @@ export function watchMap(component: Component & { path: string | undefined }, ap
   )
 }
 
+function byCategory(tables: Table[]): Table[] {
+  const groups = new Map<string, Map<string, Table>>()
+  for (const table of tables) {
+    const group = groups.get(table.category) ?? new Map<string, Table>()
+    if (!group.has(table.file.path)) group.set(table.file.path, table)
+    groups.set(table.category, group)
+  }
+  return [...groups.values()].flatMap((group) => [...group.values()])
+}
+
 class MapReader {
   readonly warnings: string[] = []
   private readonly terrains = new Map<string, Terrain>()
   private readonly pathTypes = new Map<string, PathType>()
+  private readonly tableNotes = new Map<string, Table | undefined>()
+  private readonly tableLists = new Map<string, Table[]>()
 
   constructor(
     private readonly app: App,
@@ -103,10 +118,11 @@ class MapReader {
     }
   }
 
-  hex(file: TFile): Hex {
+  // `== null`: a blank YAML key is null.
+  hex(file: TFile, mapTables: Table[]): Hex {
     const data = this.frontmatter(file)
-    const terrain = data.terrain === undefined ? undefined : this.link(file, data.terrain, 'terrains')
-    const region = data.region === undefined ? undefined : this.link(file, data.region, 'regions')
+    const terrain = data.terrain == null ? undefined : this.link(file, data.terrain, 'terrains')
+    const region = data.region == null ? undefined : this.link(file, data.region, 'regions')
     const ownArt = this.art(file, data)
     const terrainNote = terrain && this.terrain(terrain)
     return {
@@ -118,7 +134,31 @@ class MapReader {
       ...(region ? { region } : {}),
       paths: [data.paths ?? []].flat().flatMap((value: unknown) => this.hexPath(file, value) ?? []),
       pois: this.pois(file),
+      tables: byCategory([...this.tables(file), ...(region ? this.tables(region) : []), ...mapTables]),
     }
+  }
+
+  tables(file: TFile): Table[] {
+    const cached = this.tableLists.get(file.path)
+    if (cached) return cached
+    const data = this.frontmatter(file)
+    const links = [data.tables ?? []].flat().flatMap((value: unknown) => this.link(file, value, 'tables') ?? [])
+    const tables = links.flatMap((link) => this.table(link) ?? [])
+    this.tableLists.set(file.path, tables)
+    return tables
+  }
+
+  private table(file: TFile): Table | undefined {
+    if (this.tableNotes.has(file.path)) return this.tableNotes.get(file.path)
+    const { category } = this.frontmatter(file)
+    const block = Object.keys(this.app.metadataCache.getFileCache(file)?.blocks ?? {})[0]
+    const table =
+      typeof category === 'string' && category.trim()
+        ? { category: category.trim().toLowerCase(), file, ...(block ? { block } : {}) }
+        : undefined
+    if (!table) this.warn(`${file.path}: no category; table skipped`)
+    this.tableNotes.set(file.path, table)
+    return table
   }
 
   private terrain(file: TFile): Terrain {
@@ -132,7 +172,7 @@ class MapReader {
   }
 
   private art(file: TFile, data: Record<string, unknown>): Art {
-    const image = data.image === undefined ? undefined : this.link(file, data.image)
+    const image = data.image == null ? undefined : this.link(file, data.image)
     return {
       ...(typeof data.icon === 'string' ? { icon: data.icon } : {}),
       ...(image ? { image } : {}),

@@ -81,3 +81,7 @@
   color: var(--text-warning);
   font-size: var(--font-ui-small);
 }
+
+.hexcrawl-table summary {
+  cursor: pointer;
+}

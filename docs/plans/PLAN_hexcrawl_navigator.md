@@ -48,13 +48,14 @@ obsidian-hexcrawl/
   package.json         esbuild, typescript, obsidian, vitest; nothing at runtime
   esbuild.config.mjs   from obsidian-sample-plugin
   styles.css           only Obsidian CSS variables, so every theme works
-  src/main.ts          registers the view, the code block, the "Open hex flower" command and the ribbon icon
+  src/main.ts          registers the view, the code block, the "Open hex flower" and "Create hex map" commands, the ribbon icon
   src/grid.ts          ids, neighbour(id, side, orientation), distance, onMap(map, id), mapIds, sideAngle, centre(id) as x,y
   test/grid.test.ts    the one test file: neighbours in both orientations, flower membership, distance
   src/vault-map.ts     hex note → map folder → { settings, hexes } read from metadataCache
   src/render-map.ts    draws an SVG of a set of ids (the flower: the centre plus its 6 neighbours; the map: all)
   src/hex-view.ts      the sidebar ItemView: flower, hex info, tables
   src/code-block.ts    the `hexcrawl` code block, redrawn when a note of its map changes
+  src/new-map.ts       the "Create hex map" command's modal: a map folder, its subfolders and the map note
   README.md            install, format, publishing
   STYLE.md             conventions (done)
   CLAUDE.md            short; points at STYLE.md and this plan
@@ -79,23 +80,29 @@ obsidian-hexcrawl/
   is `#obvious`).
 - **Tapping:**
   - A tap or click opens the hex note in the same leaf, so the sidebar follows.
-  - If the hex has no note yet, the tap creates `hexes/<id>.md` with empty frontmatter.
+  - If the hex has no note yet, the tap creates `hexes/<id>.md` with blank `terrain`, `region`, `paths` and
+    `tables` keys to fill in; a blank key counts as unset.
   - Hexes off the map aren't drawn.
+- **Creating a map:** the "Create hex map" command asks for a folder path (the active note's folder to start with),
+  creates `hexes/`, `terrains/`, `regions/`, `paths/` and `tables/` in it, and the map note named after the folder
+  with every map key at its default, a blank `tables` and an empty `hexcrawl` code block. An existing map note is
+  opened, never overwritten.
 - **Details without hover:** a long-press on Android (the `contextmenu` event) or a right-click on desktop opens an
   Obsidian `Menu` listing the hex's region, named paths and POIs, and each item opens its note. Desktop also gets an
   SVG `<title>` tooltip.
 - **Named paths:** a hex is on a named path when it lies between `from` and `to` along that path type. The tracing
   is ported from `hexcrawl-core` `note-readers.ts`/`hex-map.ts`, generalised to both orientations.
 - **Tables:**
-  - Collect `tables` from the hex, its region and the map. Per `category`, the most specific one is kept (hex, then
-    region, then map), the same rule as the web tool.
+  - Collect `tables` from the hex, its region and the map, and list them all, grouped by `category`. Within a group
+    the most specific comes first (hex, then region, then map), the order the web tool picks from. A table listed at
+    two levels appears once.
   - Each table is a collapsed `<details>` with the table note embedded through `MarkdownRenderer.render`, so Dice
     Roller turns its `` `dice: 2d6` `` header into a roll button.
   - If the table note has a block id after the table (`^table`), the header also gets
     `` `dice: [[Table^table]]` ``: one tap rolls and shows the result row (Dice Roller's lookup tables). Checked in
     step 1: it works in a plugin view.
-  - Render with the hex note's path as `sourcePath`: Dice Roller (11.3.2) skips markdown whose `sourcePath` isn't a
-    vault file, so an empty path leaves inline `` `dice:` `` codes unrolled.
+  - Render with the table note's path as `sourcePath`, so its links resolve from it: Dice Roller (11.3.2) skips
+    markdown whose `sourcePath` isn't a vault file, so an empty path leaves inline `` `dice:` `` codes unrolled.
   - Not ported: the encounter check (`encounters: 1 in d6`) and nested `[[Reaction]]` rolls. Dice Roller doesn't do
     them, and the play tool covers them.
 - **Mobile:**
