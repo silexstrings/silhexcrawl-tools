@@ -8,7 +8,7 @@ if (!vault) {
   console.error('usage: yarn deploy <vault>')
   process.exit(1)
 }
-const dir = join(vault, '.obsidian', 'plugins', 'hexcrawl-navigator')
+const dir = join(vault, '.obsidian', 'plugins', 'silhexcrawl-tools')
 if (lstatSync(dir, { throwIfNoEntry: false })?.isSymbolicLink()) {
   unlinkSync(dir)
   console.log(`replaced symlink ${dir}`)

@@ -1,6 +1,6 @@
 {
-  "id": "hexcrawl-navigator",
-  "name": "Hexcrawl Navigator",
+  "id": "silhexcrawl-tools",
+  "name": "silHexCrawl Tools",
   "version": "0.1.0",
   "minAppVersion": "1.5.7",
   "description": "Navigate hexcrawl notes through a clickable hex flower and map.",

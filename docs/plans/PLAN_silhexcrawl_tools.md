@@ -1,4 +1,4 @@
-# Hexcrawl navigator: an Obsidian plugin
+# silHexCrawl Tools: an Obsidian plugin
 
 ## Context
 
@@ -44,7 +44,7 @@ radius: 3              # flower: rings around the centre hex, 1 to 10
 
 ```
 obsidian-hexcrawl/
-  manifest.json        id hexcrawl-navigator, isDesktopOnly: false
+  manifest.json        id silhexcrawl-tools, isDesktopOnly: false
   package.json         esbuild, typescript, obsidian, vitest; nothing at runtime
   esbuild.config.mjs   from obsidian-sample-plugin
   styles.css           only Obsidian CSS variables, so every theme works
@@ -124,7 +124,7 @@ obsidian-hexcrawl/
 ## Steps
 
 1. [x] **Scaffold and spike** (~0.5 day): clone obsidian-sample-plugin into the sibling folder and strip it, then
-   symlink it into `night-below/.obsidian/plugins/hexcrawl-navigator`. Spike in a note: does Dice Roller roll
+   symlink it into `night-below/.obsidian/plugins/silhexcrawl-tools`. Spike in a note: does Dice Roller roll
    `` `dice: [[Weather^table]]` `` and does `MarkdownRenderer` output inside a plugin view get its buttons?
 2. [x] **`grid.ts` and its test** (~0.5 day).
 3. [x] **`vault-map.ts`** (~0.5 day): read Haran megye and log the result.
@@ -132,7 +132,8 @@ obsidian-hexcrawl/
 5. [x] **Tables, the long-press menu and creating missing hexes** (~0.5 day).
 6. [x] **Named-path tracing** (~0.5 day).
 7. [x] **README** with the format, testing and publishing (below).
-8. [ ] **Try it on the tablet.**
+8. [x] **Try it on the tablet.** Done 2026-12-20 on an Android tablet: the map, the sidebar flower (added to the
+   right drawer at startup), taps and the long-press menu all work.
 
 About **4 days**.
 
@@ -140,10 +141,10 @@ About **4 days**.
 
 - **Desktop:**
   - `yarn dev` (esbuild watch), with the repo symlinked as above.
-  - Turn on Settings → Community plugins → Hexcrawl Navigator.
+  - Turn on Settings → Community plugins → silHexCrawl Tools.
   - Optionally add pjeby's **Hot Reload** plugin to reload on every build; otherwise use "Reload app without saving".
 - **Android tablet:** the plugin is three files, `main.js`, `manifest.json` and `styles.css`, in
-  `<vault>/.obsidian/plugins/hexcrawl-navigator/`. Get them there through whatever syncs the vault:
+  `<vault>/.obsidian/plugins/silhexcrawl-tools/`. Get them there through whatever syncs the vault:
   - **Obsidian Sync** with "Installed community plugins" on.
   - **Syncthing** or a folder-sync app, which copies `.obsidian/` too.
   - A USB copy.

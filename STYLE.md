@@ -70,7 +70,7 @@ Two oxlint rules bite regularly:
 ```
 src/        main.ts (registration only), one module per concern (grid, vault-map, render-map, hex-view)
 test/       mirrors src/: grid.test.ts
-docs/plans/ PLAN_hexcrawl_navigator.md
+docs/plans/ PLAN_silhexcrawl_tools.md
 styles.css  the only stylesheet
 manifest.json, versions.json
 ```

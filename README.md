@@ -1,4 +1,4 @@
-# Hexcrawl Navigator
+# silHexCrawl Tools
 
 An Obsidian plugin for hexcrawls kept as one note per hex. It shows the hex you're on as a clickable **hex flower**
 (the hex and its six neighbours), draws the whole map in the map note, and lists the hex's roll tables so the
@@ -179,8 +179,13 @@ category: weather
 
 ## Installing
 
-The plugin is three files: `main.js`, `manifest.json` and `styles.css`. They go in
-`<vault>/.obsidian/plugins/hexcrawl-navigator/`. Then turn on **Hexcrawl Navigator** under Settings → Community
+**With [BRAT](https://github.com/TfTHacker/obsidian42-brat)** (desktop and mobile): install BRAT from the community
+plugins, run **BRAT: Add a beta plugin for testing**, enter `silexstrings/silhexcrawl-tools`, and turn on
+**silHexCrawl Tools** under Settings → Community plugins. BRAT updates it when a new release comes out.
+
+**By hand:** the plugin is three files, `main.js`, `manifest.json` and `styles.css`, from a
+[release](https://github.com/silexstrings/silhexcrawl-tools/releases) or a local build. They go in
+`<vault>/.obsidian/plugins/silhexcrawl-tools/`. Then turn on **silHexCrawl Tools** under Settings → Community
 plugins.
 
 **Mobile:** copy the three built files there through whatever syncs the vault: Obsidian Sync with "Installed
@@ -199,17 +204,21 @@ yarn build          # type-check and build for release
 yarn lint && yarn typecheck && yarn test   # before pushing
 ```
 
-For desktop testing, symlink the repo to `<vault>/.obsidian/plugins/hexcrawl-navigator`. To reload on every build,
+For desktop testing, symlink the repo to `<vault>/.obsidian/plugins/silhexcrawl-tools`. To reload on every build,
 add pjeby's [Hot Reload](https://github.com/pjeby/hot-reload) plugin. Otherwise use **Reload app without saving**.
 
-Conventions are in `STYLE.md`; the design is in `docs/plans/PLAN_hexcrawl_navigator.md`.
+Conventions are in `STYLE.md`; the design is in `docs/plans/PLAN_silhexcrawl_tools.md`.
 
-## Publishing
+## Releasing
 
-1. **Private:** copy the build into each vault, as above.
-2. **[BRAT](https://github.com/TfTHacker/obsidian42-brat)** installs and updates beta plugins from a repo's GitHub
-   releases, on desktop and mobile. It needs a public GitHub mirror of the repo. Each release is tagged with the
-   manifest's `version` and carries `main.js`, `manifest.json` and `styles.css` as assets.
-3. **Community plugin store:** a PR to `obsidianmd/obsidian-releases` that adds the plugin to
-   `community-plugins.json`. It also needs that public GitHub repo with releases, plus a LICENSE, and must pass
-   Obsidian's review guidelines. Review takes weeks.
+GitLab is the main repo; it push-mirrors every branch and tag to the public GitHub repo, where BRAT reads releases.
+
+1. Bump the version in `manifest.json` and `package.json`, and add it to `versions.json` with the lowest Obsidian
+   version it needs (`minAppVersion`).
+2. Commit, then tag with the bare version and push: `git tag 0.1.1 && git push && git push --tags`. No `v` prefix:
+   BRAT and Obsidian match the tag against the manifest's `version`.
+3. The mirror copies the tag to GitHub, where `.github/workflows/release.yml` builds and publishes a release with
+   `main.js`, `manifest.json` and `styles.css` attached.
+
+Later, the **community plugin store** needs a PR to `obsidianmd/obsidian-releases` that adds the plugin to
+`community-plugins.json`, and a pass through Obsidian's review guidelines. Review takes weeks.

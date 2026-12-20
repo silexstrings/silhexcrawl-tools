@@ -3,10 +3,10 @@ import { HexcrawlBlock } from './code-block'
 import { HexView, VIEW_TYPE } from './hex-view'
 import { NewMapModal } from './new-map'
 
-export default class HexcrawlNavigator extends Plugin {
+export default class SilHexCrawlTools extends Plugin {
   override onload() {
     this.registerView(VIEW_TYPE, (leaf) => new HexView(leaf))
-    this.registerHoverLinkSource(VIEW_TYPE, { display: 'Hexcrawl Navigator', defaultMod: false })
+    this.registerHoverLinkSource(VIEW_TYPE, { display: 'silHexCrawl Tools', defaultMod: false })
     this.registerMarkdownCodeBlockProcessor('hexcrawl', (_source, el, ctx) =>
       ctx.addChild(new HexcrawlBlock(el, this.app, ctx.sourcePath))
     )

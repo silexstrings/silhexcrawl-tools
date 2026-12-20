@@ -42,7 +42,7 @@ having.
 
 Where to get it, in order:
 
-1. **`docs/plans/PLAN_hexcrawl_navigator.md`** — how the plugin works and what's still to do. Find the
+1. **`docs/plans/PLAN_silhexcrawl_tools.md`** — how the plugin works and what's still to do. Find the
    section the diff touches. Its decisions (no React, ids stay CCRR, a flower is a clipped grid, read
    through `metadataCache`, rolling is Dice Roller's job) are settled arguments (see below).
 2. **The branch name + commit subjects** — thin, but they name the feature.

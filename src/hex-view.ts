@@ -2,7 +2,7 @@ import { Component, ItemView, Keymap, MarkdownRenderer, type HoverPopover, type 
 import { renderNote } from './render-map'
 import { mapFolder, watchMap, type Hex, type HexMap, type Table } from './vault-map'
 
-export const VIEW_TYPE = 'hexcrawl-navigator'
+export const VIEW_TYPE = 'silhexcrawl-tools'
 
 export class HexView extends ItemView {
   path: string | undefined

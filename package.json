@@ -1,7 +1,8 @@
 {
-  "name": "obsidian-hexcrawl",
+  "name": "silhexcrawl-tools",
   "version": "0.1.0",
   "private": true,
+  "license": "MIT",
   "packageManager": "yarn@1.22.22",
   "type": "module",
   "engines": {
