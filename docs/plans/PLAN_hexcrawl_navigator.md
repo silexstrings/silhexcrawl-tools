@@ -105,8 +105,16 @@ obsidian-hexcrawl/
     step 1: it works in a plugin view.
   - Render with the table note's path as `sourcePath`, so its links resolve from it: Dice Roller (11.3.2) skips
     markdown whose `sourcePath` isn't a vault file, so an empty path leaves inline `` `dice:` `` codes unrolled.
-  - Not ported: the encounter check (`encounters: 1 in d6`) and nested `[[Reaction]]` rolls. Dice Roller doesn't do
-    them, and the play tool covers them.
+  - **Nested rolls** need no plugin code. When Dice Roller rolls a lookup table, it rolls every `` `dice: …` `` in
+    the result row and puts the result in its place. So a row that should roll another table names it as a dice code,
+    not a link: `` `dice: 1d4` farmers `dice: [[Reaction^table]]` ``, and the target table needs its `^table` block
+    id. The nested result shows in the row's result, not in the toast. Checked with Dice Roller 11.3.2 on Haranshire
+    encounters. Put this in the README's format section.
+  - **Reading a rolled table** (for the README): the line above the table is the result: one roll picks the row and
+    rolls that row's dice. The table below is the note itself: Dice Roller rolls each of its dice codes once,
+    independently, when it's drawn; they don't depend on the result line or on each other, and each one's button
+    rerolls only that cell.
+  - Not ported: the encounter check (`encounters: 1 in d6`). Dice Roller doesn't do it, and the play tool covers it.
 - **Mobile:**
   - No Node, Electron or `fs` imports; only the Obsidian API. No React, so the bundle stays small.
   - Hexes in the sidebar flower are at least 64 px across.
