@@ -185,6 +185,8 @@ plugins.
 
 **Mobile:** copy the three built files there through whatever syncs the vault: Obsidian Sync with "Installed
 community plugins" on, Syncthing or another folder-sync app, or USB. A symlink doesn't survive sync.
+`yarn deploy <vault>` builds and copies the three files into that vault, replacing a symlinked plugin folder with
+a real one.
 
 ## Development
 

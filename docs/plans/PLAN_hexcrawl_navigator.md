@@ -131,7 +131,8 @@ obsidian-hexcrawl/
 4. [x] **`render-map.ts`, the code block and the sidebar view** (~1 day).
 5. [x] **Tables, the long-press menu and creating missing hexes** (~0.5 day).
 6. [x] **Named-path tracing** (~0.5 day).
-7. [ ] **README** with the format, testing and publishing (below), then try it on the tablet.
+7. [x] **README** with the format, testing and publishing (below).
+8. [ ] **Try it on the tablet.**
 
 About **4 days**.
 
