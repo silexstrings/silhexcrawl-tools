@@ -85,3 +85,17 @@
 .hexcrawl-table summary {
   cursor: pointer;
 }
+
+.hexcrawl-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--size-4-2);
+  margin-bottom: var(--size-4-2);
+}
+
+.hexcrawl-toolbar button {
+  display: flex;
+  align-items: center;
+  gap: var(--size-4-1);
+  min-height: 44px;
+}

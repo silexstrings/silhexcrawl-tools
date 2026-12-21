@@ -1,12 +1,12 @@
-import { Keymap, Menu, Notice, type App, type PaneType } from 'obsidian'
+import { Keymap, Menu, setIcon, type App, type PaneType } from 'obsidian'
 import { centre, mapIds, neighbour, onMap, sideAngle, SIDES, type Orientation, type Side } from './grid'
+import { newHex, NOTE_KINDS } from './new-note'
 import { mapFolder, readMap, type Hex, type HexMap, type HexPath, type PathType } from './vault-map'
 
 // Corner radius in px: 69 px across clears the 64 px tap target.
 const RADIUS = 40
 const APOTHEM = (Math.sqrt(3) / 2) * RADIUS
 const LANE_WIDTH = 6
-const NEW_HEX = '---\nterrain:\nregion:\npaths:\ntables:\n---\n'
 
 // Unique per <svg>: the sidebar and a code block can be on screen together.
 let svgCount = 0
@@ -28,6 +28,7 @@ export function renderNote(parent: HTMLElement, app: App, path: string): { hex: 
   const ids = hex
     ? [hex.id, ...SIDES.map((side) => neighbour(hex.id, side, orientation)).filter((id) => onMap(map.shape, id))]
     : mapIds(map.shape)
+  if (!hex) renderToolbar(parent, app, map.folder)
   drawMap(parent.createDiv({ cls: 'hexcrawl-map' }), app, map, ids, hex?.id)
   renderWarnings(parent, map.warnings)
   return hex && { hex, map }
@@ -85,7 +86,7 @@ function drawTarget(g: SVGGElement, app: App, map: HexMap, id: string, points: s
     .filter(Boolean)
     .join('\n')
   if (tooltip) target.createSvg('title').textContent = tooltip
-  const open = (evt: MouseEvent | KeyboardEvent) => void openHex(app, map, id, Keymap.isModEvent(evt))
+  const open = (evt: MouseEvent | KeyboardEvent) => openHex(app, map, id, Keymap.isModEvent(evt))
   target.addEventListener('click', open)
   target.addEventListener('keydown', (evt) => {
     if (evt.key !== 'Enter' && evt.key !== ' ') return
@@ -95,13 +96,19 @@ function drawTarget(g: SVGGElement, app: App, map: HexMap, id: string, points: s
   if (hex) target.addEventListener('contextmenu', (evt) => showDetails(evt, app, hex)) // and long-press on Android
 }
 
-async function openHex(app: App, map: HexMap, id: string, newLeaf: PaneType | boolean) {
-  const path = `${map.folder}/hexes/${id}.md`
-  try {
-    const file = map.hexes.get(id)?.file ?? app.vault.getFileByPath(path) ?? (await app.vault.create(path, NEW_HEX))
-    await app.workspace.getLeaf(newLeaf).openFile(file)
-  } catch (error) {
-    new Notice(`Couldn't create ${path}: ${String(error)}`)
+function openHex(app: App, map: HexMap, id: string, newLeaf: PaneType | boolean) {
+  const file = map.hexes.get(id)?.file ?? app.vault.getFileByPath(`${map.folder}/hexes/${id}.md`)
+  if (file) void app.workspace.getLeaf(newLeaf).openFile(file)
+  else newHex(app, map, id, newLeaf)
+}
+
+function renderToolbar(parent: HTMLElement, app: App, folder: string) {
+  const toolbar = parent.createDiv({ cls: 'hexcrawl-toolbar' })
+  for (const kind of NOTE_KINDS) {
+    const button = toolbar.createEl('button', { attr: { 'aria-label': kind.name } })
+    setIcon(button.createSpan(), kind.icon)
+    button.createSpan({ text: kind.label })
+    button.addEventListener('click', () => kind.open(app, folder))
   }
 }
 

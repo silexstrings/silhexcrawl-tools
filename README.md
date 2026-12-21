@@ -24,12 +24,16 @@ An Obsidian plugin for hexcrawls kept as one note per hex. It shows the hex you'
   ```
   ````
 
-- **Tap or click a hex** to open its note. A hex with no note yet gets one, `hexes/<id>.md`, with blank `terrain`,
-  `region`, `paths` and `tables` keys to fill in.
+- **Tap or click a hex** to open its note. A hex with no note yet opens a form: pick its terrain and region, and it
+  gets `hexes/<id>.md` with those set and blank `paths` and `tables` keys to fill in.
 - **Long-press (mobile) or right-click (desktop)** a hex with a note for a menu of the hex, its region, named paths
   and POIs. On desktop a hover tooltip shows the same.
-- **Create hex map** asks for a folder and creates it with `hexes/`, `terrains/`, `regions/`, `paths/` and `tables/`,
-  plus the map note with every key at its default. An existing map note is opened, never overwritten.
+- **Create hex map** asks for a folder, layout, orientation and size, and creates the folder with `hexes/`,
+  `terrains/`, `regions/`, `paths/` and `tables/`, plus the map note. An existing map note is opened, never
+  overwritten.
+- **New terrain, New region, New path type, New named path, New table** open a form and create the note in the right
+  folder with its frontmatter filled in. They use the active note's map; if there isn't one, you pick the map. The
+  whole map has the same buttons above it. An existing note is opened, never overwritten.
 
 Problems in the notes (a broken link, an unquoted colour, a hex off the map) are listed under the flower or map. The
 key in question is ignored; a hex off the map or a table without a `category` is skipped.

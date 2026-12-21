@@ -55,7 +55,9 @@ obsidian-hexcrawl/
   src/render-map.ts    draws an SVG of a set of ids (the flower: the centre plus its 6 neighbours; the map: all)
   src/hex-view.ts      the sidebar ItemView: flower, hex info, tables
   src/code-block.ts    the `hexcrawl` code block, redrawn when a note of its map changes
-  src/new-map.ts       the "Create hex map" command's modal: a map folder, its subfolders and the map note
+  src/new-map.ts       the "Create hex map" command's form: folder, layout, orientation, size
+  src/form.ts          FormModal, frontmatter(), link(), createNote(): shared by the creation forms
+  src/new-note.ts      the creation forms: hex, terrain, region, path type, named path, table; the map picker
   README.md            install, format, publishing
   STYLE.md             conventions (done)
   CLAUDE.md            short; points at STYLE.md and this plan
@@ -81,8 +83,9 @@ obsidian-hexcrawl/
   is `#obvious`).
 - **Tapping:**
   - A tap or click opens the hex note in the same leaf, so the sidebar follows.
-  - If the hex has no note yet, the tap creates `hexes/<id>.md` with blank `terrain`, `region`, `paths` and
-    `tables` keys to fill in; a blank key counts as unset.
+  - If the hex has no note yet, the tap opens a form with terrain and region dropdowns, then creates
+    `hexes/<id>.md` with those and blank `paths` and `tables` keys; a blank key counts as unset. Cancel creates
+    nothing.
   - Hexes off the map aren't drawn.
 - **Creating a map:** the "Create hex map" command asks for a folder path (the active note's folder to start with),
   creates `hexes/`, `terrains/`, `regions/`, `paths/` and `tables/` in it, and the map note named after the folder
@@ -134,6 +137,11 @@ obsidian-hexcrawl/
 7. [x] **README** with the format, testing and publishing (below).
 8. [x] **Try it on the tablet.** Done 2026-12-20 on an Android tablet: the map, the sidebar flower (added to the
    right drawer at startup), taps and the long-press menu all work.
+9. [ ] **Creation forms.** "Create hex map" asks for layout, orientation and size. New terrain, region, path type,
+   named path and table commands open a form (`Modal` + `Setting`) for the active note's map, or a map picker when
+   there isn't one, and write the note's frontmatter. The whole map shows the same five as buttons above it. A tap
+   on an empty hex opens a terrain/region form. Blank `tables:` keys are safe: tables merge across hex, region and
+   map, so an empty list hides nothing. Check by hand in the vault and on the tablet.
 
 About **4 days**.
 

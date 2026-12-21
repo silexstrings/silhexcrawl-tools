@@ -1,7 +1,8 @@
 import { Plugin } from 'obsidian'
 import { HexcrawlBlock } from './code-block'
 import { HexView, VIEW_TYPE } from './hex-view'
-import { NewMapModal } from './new-map'
+import { newMap } from './new-map'
+import { NOTE_KINDS } from './new-note'
 
 export default class SilHexCrawlTools extends Plugin {
   override onload() {
@@ -11,7 +12,8 @@ export default class SilHexCrawlTools extends Plugin {
       ctx.addChild(new HexcrawlBlock(el, this.app, ctx.sourcePath))
     )
     this.addCommand({ id: 'open-hex-flower', name: 'Open hex flower', callback: () => void this.openView() })
-    this.addCommand({ id: 'create-hex-map', name: 'Create hex map', callback: () => new NewMapModal(this.app).open() })
+    this.addCommand({ id: 'create-hex-map', name: 'Create hex map', callback: () => newMap(this.app) })
+    for (const { id, name, open } of NOTE_KINDS) this.addCommand({ id, name, callback: () => open(this.app) })
     this.addRibbonIcon('hexagon', 'Open hex flower', () => void this.openView())
     // Add the flower as a background tab in the right sidebar, so a fresh device (or mobile layout) has it.
     this.app.workspace.onLayoutReady(() => {

@@ -1,4 +1,4 @@
-import { getLinkpath, TFile, Vault, type App, type Component } from 'obsidian'
+import { getLinkpath, TFile, Vault, type App, type Component, type TFolder } from 'obsidian'
 import { onMap, tracePath, type MapShape, type Segment, type Side } from './grid'
 
 export type Art = { icon?: string; image?: TFile }
@@ -33,10 +33,16 @@ export function mapFolder(path: string): string | undefined {
   return undefined
 }
 
-export function readMap(app: App, folder: string): HexMap | undefined {
+export function mapNotes(app: App, folder: string): { file: TFile; hexesFolder: TFolder } | undefined {
   const file = app.vault.getFileByPath(`${folder}/${folder.split('/').pop()}.md`)
   const hexesFolder = app.vault.getFolderByPath(`${folder}/hexes`)
-  if (!file || !hexesFolder) return undefined
+  return file && hexesFolder ? { file, hexesFolder } : undefined
+}
+
+export function readMap(app: App, folder: string): HexMap | undefined {
+  const notes = mapNotes(app, folder)
+  if (!notes) return undefined
+  const { file, hexesFolder } = notes
   const reader = new MapReader(app, folder)
   const shape = reader.shape(file)
   const mapTables = reader.tables(file)
